@@ -439,23 +439,32 @@
                                 <p class="text-xs text-gray-400">Manage, test, and track winning ad variations across Meta, YouTube &amp; WhatsApp.</p>
                             </div>
                         </div>
-                        <form id="addCreativeForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-navy p-3.5 rounded-xl border border-borderSubtle">
-                            <input type="text" id="creativeTitleInput" required placeholder="Creative title (e.g. Diwali Offer Reel)" class="sm:col-span-2 bg-surface border border-borderSubtle rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
-                            <select id="creativePlatformInput" class="bg-surface border border-borderSubtle rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
-                                <option value="facebook">Facebook</option>
-                                <option value="instagram">Instagram</option>
-                                <option value="youtube">YouTube</option>
-                                <option value="google">Google</option>
-                                <option value="whatsapp">WhatsApp</option>
-                            </select>
-                            <div class="flex gap-2">
-                                <select id="creativeTypeInput" class="flex-1 bg-surface border border-borderSubtle rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
-                                    <option value="video">Video</option>
-                                    <option value="image">Image</option>
+                        <form id="addCreativeForm" class="space-y-2.5 bg-navy p-3.5 rounded-xl border border-borderSubtle">
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                                <input type="text" id="creativeTitleInput" required placeholder="Creative title (e.g. Diwali Offer Reel)" class="sm:col-span-2 bg-surface border border-borderSubtle rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
+                                <select id="creativePlatformInput" class="bg-surface border border-borderSubtle rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
+                                    <option value="facebook">Facebook</option>
+                                    <option value="instagram">Instagram</option>
+                                    <option value="youtube">YouTube</option>
+                                    <option value="google">Google</option>
+                                    <option value="whatsapp">WhatsApp</option>
+                                </select>
+                                <select id="creativeTypeInput" class="bg-surface border border-borderSubtle rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
+                                    <option value="video">Video / Reel</option>
+                                    <option value="image">Image Banner</option>
                                     <option value="carousel">Carousel</option>
                                     <option value="whatsapp">WhatsApp</option>
                                 </select>
-                                <button type="submit" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white shrink-0">+ Add</button>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                <label class="flex-1 flex items-center gap-2 bg-surface border border-dashed border-borderSubtle hover:border-blue-500/60 rounded-lg px-3 py-2 cursor-pointer text-xs text-gray-300">
+                                    <i class="fa-solid fa-cloud-arrow-up text-blue-400"></i>
+                                    <span id="creativeFileLabel" class="truncate">Upload Image (JPG/PNG/WebP) or Video/Reel (MP4/MOV, max 50MB)</span>
+                                    <input type="file" id="creativeFileInput" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" class="hidden">
+                                </label>
+                                <button type="submit" id="creativeSubmitBtn" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white shrink-0">
+                                    <i class="fa-solid fa-plus mr-1"></i> Upload &amp; Add Creative
+                                </button>
                             </div>
                         </form>
                         <div id="creativesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -1629,10 +1638,10 @@
             ]);
 
             if (crs && crs.length > 0) {
-                state.creatives = crs.map(c => ({ id: c.id, dbId: c.id, title: c.title, format_type: c.format_type, platform: c.platform, ctr: Number(c.ctr), status: c.status }));
+                state.creatives = crs.map(c => ({ id: c.id, dbId: c.id, title: c.title, format_type: c.format_type, platform: c.platform, ctr: Number(c.ctr), status: c.status, media_url: c.media_url || null, media_path: c.media_path || null }));
             } else if (state.creatives.length > 0) {
                 const { data: insCr } = await sbClient.from('creatives').insert(state.creatives.map(c => ({ user_id: user.id, title: c.title, format_type: c.format_type, platform: c.platform, ctr: c.ctr, status: c.status }))).select('*');
-                if (insCr) state.creatives = insCr.map(c => ({ id: c.id, dbId: c.id, title: c.title, format_type: c.format_type, platform: c.platform, ctr: Number(c.ctr), status: c.status }));
+                if (insCr) state.creatives = insCr.map(c => ({ id: c.id, dbId: c.id, title: c.title, format_type: c.format_type, platform: c.platform, ctr: Number(c.ctr), status: c.status, media_url: c.media_url || null, media_path: c.media_path || null }));
             }
 
             if (aus && aus.length > 0) {
@@ -1770,11 +1779,16 @@
                 const statusColor = cr.status === 'Winner' || cr.status === 'Top Performer' ? 'text-emerald-400' : cr.status === 'Paused' ? 'text-yellow-400' : 'text-blue-400';
                 const card = document.createElement('div');
                 card.className = 'bg-navy border border-borderSubtle rounded-xl p-4 flex flex-col justify-between';
+                const isVideoMedia = cr.media_url && (cr.format_type === 'video' || /\.(mp4|mov|webm)(\?|$)/i.test(cr.media_url));
+                const mediaPreview = cr.media_url
+                    ? (isVideoMedia
+                        ? `<video src="${cr.media_url}" controls muted playsinline class="w-full h-36 object-cover rounded-lg mb-3 bg-black"></video>`
+                        : `<img src="${cr.media_url}" alt="${cr.title}" class="w-full h-36 object-cover rounded-lg mb-3">`)
+                    : `<div class="h-28 rounded-lg bg-gradient-to-br ${visual.bg} flex items-center justify-center mb-3"><i class="${visual.icon} text-3xl"></i></div>`;
+
                 card.innerHTML = `
                     <div>
-                        <div class="h-28 rounded-lg bg-gradient-to-br ${visual.bg} flex items-center justify-center mb-3">
-                            <i class="${visual.icon} text-3xl"></i>
-                        </div>
+                        ${mediaPreview}
                         <div class="flex items-center justify-between gap-2">
                             <div class="text-xs font-bold text-white truncate">${cr.title}</div>
                             <i class="${meta.icon} ${meta.color} text-xs shrink-0"></i>
@@ -1807,8 +1821,13 @@
             state.creatives = state.creatives.filter(x => String(x.id) !== String(id));
             saveState();
             renderCreatives();
-            if (sbClient && currentUser && cr && cr.dbId) {
-                await sbClient.from('creatives').delete().eq('id', cr.dbId).eq('user_id', currentUser.id);
+            if (sbClient && currentUser && cr) {
+                if (cr.media_path) {
+                    await sbClient.storage.from('ad-creatives').remove([cr.media_path]);
+                }
+                if (cr.dbId) {
+                    await sbClient.from('creatives').delete().eq('id', cr.dbId).eq('user_id', currentUser.id);
+                }
             }
             showToast('Creative Removed', 'Ad creative deleted.', 'info');
         }
@@ -2089,21 +2108,75 @@
                 showToast('Account Linked', `${name} (${platformMeta[platform].label}) is now active & synced.`, 'success');
             });
 
+            const creativeFileInput = document.getElementById('creativeFileInput');
+            const creativeFileLabel = document.getElementById('creativeFileLabel');
+            creativeFileInput.addEventListener('change', () => {
+                const f = creativeFileInput.files && creativeFileInput.files[0];
+                creativeFileLabel.textContent = f ? `${f.name} (${(f.size / (1024 * 1024)).toFixed(2)} MB)` : 'Upload Image (JPG/PNG/WebP) or Video/Reel (MP4/MOV, max 50MB)';
+                if (f && f.type.startsWith('video/')) document.getElementById('creativeTypeInput').value = 'video';
+                else if (f && f.type.startsWith('image/')) document.getElementById('creativeTypeInput').value = 'image';
+            });
+
             document.getElementById('addCreativeForm').addEventListener('submit', async e => {
                 e.preventDefault();
                 const title = document.getElementById('creativeTitleInput').value.trim();
                 const platform = document.getElementById('creativePlatformInput').value;
                 const format_type = document.getElementById('creativeTypeInput').value;
-                const cr = { id: 'cr_' + Date.now(), title, platform, format_type, ctr: Number((3.1 + Math.random() * 2.4).toFixed(1)), status: 'Testing' };
+                const file = creativeFileInput.files && creativeFileInput.files[0];
+                const submitBtn = document.getElementById('creativeSubmitBtn');
+
+                let media_url = null;
+                let media_path = null;
+
+                if (file) {
+                    if (file.size > 50 * 1024 * 1024) {
+                        showToast('File Too Large', 'Max file size is 50 MB.', 'info');
+                        return;
+                    }
+                    if (!sbClient || !currentUser) {
+                        showToast('Sign In Required', 'Sign in via Cloud Sync (top right) to upload files to Supabase Storage.', 'info');
+                        return;
+                    }
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Uploading...';
+                    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+                    const path = `${currentUser.id}/${Date.now()}_${safeName}`;
+                    const { error: upErr } = await sbClient.storage.from('ad-creatives').upload(path, file, { upsert: true });
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fa-solid fa-plus mr-1"></i> Upload &amp; Add Creative';
+                    if (upErr) {
+                        showToast('Upload Failed', upErr.message, 'info');
+                        return;
+                    }
+                    const { data: pub } = sbClient.storage.from('ad-creatives').getPublicUrl(path);
+                    media_url = pub ? pub.publicUrl : null;
+                    media_path = path;
+                }
+
+                const cr = { id: 'cr_' + Date.now(), title, platform, format_type, ctr: Number((3.1 + Math.random() * 2.4).toFixed(1)), status: 'Testing', media_url, media_path };
                 if (sbClient && currentUser) {
-                    const { data } = await sbClient.from('creatives').insert({ user_id: currentUser.id, title, platform, format_type, ctr: cr.ctr, status: cr.status }).select('id').single();
+                    const { data, error } = await sbClient.from('creatives').insert({
+                        user_id: currentUser.id,
+                        title,
+                        platform,
+                        format_type,
+                        ctr: cr.ctr,
+                        status: cr.status,
+                        media_url,
+                        media_path
+                    }).select('id').single();
+                    if (error) {
+                        showToast('Save Failed', error.message, 'info');
+                        return;
+                    }
                     if (data) { cr.id = data.id; cr.dbId = data.id; }
                 }
                 state.creatives.unshift(cr);
                 saveState();
                 e.target.reset();
+                creativeFileLabel.textContent = 'Upload Image (JPG/PNG/WebP) or Video/Reel (MP4/MOV, max 50MB)';
                 renderCreatives();
-                showToast('Creative Added', `"${title}" added to AI Creatives Studio.`, 'success');
+                showToast('Creative Added', media_url ? `"${title}" uploaded to Supabase Storage.` : `"${title}" added to AI Creatives Studio.`, 'success');
             });
 
             document.getElementById('addAudienceForm').addEventListener('submit', async e => {

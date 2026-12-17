@@ -253,3 +253,38 @@ CREATE POLICY "audiences_update_own" ON public.audiences FOR UPDATE TO authentic
     USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);
 CREATE POLICY "audiences_delete_own" ON public.audiences FOR DELETE TO authenticated
     USING ((select auth.uid()) = user_id);
+
+-- Media upload columns & Storage bucket for Creatives
+ALTER TABLE public.creatives
+    ADD COLUMN IF NOT EXISTS media_url TEXT,
+    ADD COLUMN IF NOT EXISTS media_path TEXT;
+
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+    'ad-creatives',
+    'ad-creatives',
+    true,
+    52428800,
+    ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime', 'video/webm']
+)
+ON CONFLICT (id) DO UPDATE SET
+    public = EXCLUDED.public,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+CREATE POLICY "ad_creatives_select_own"
+ON storage.objects FOR SELECT TO authenticated
+USING (bucket_id = 'ad-creatives' AND (storage.foldername(name))[1] = (select auth.uid())::text);
+
+CREATE POLICY "ad_creatives_insert_own"
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (bucket_id = 'ad-creatives' AND (storage.foldername(name))[1] = (select auth.uid())::text);
+
+CREATE POLICY "ad_creatives_update_own"
+ON storage.objects FOR UPDATE TO authenticated
+USING (bucket_id = 'ad-creatives' AND (storage.foldername(name))[1] = (select auth.uid())::text)
+WITH CHECK (bucket_id = 'ad-creatives' AND (storage.foldername(name))[1] = (select auth.uid())::text);
+
+CREATE POLICY "ad_creatives_delete_own"
+ON storage.objects FOR DELETE TO authenticated
+USING (bucket_id = 'ad-creatives' AND (storage.foldername(name))[1] = (select auth.uid())::text);
