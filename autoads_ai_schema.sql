@@ -207,3 +207,49 @@ CREATE TRIGGER on_auth_user_created
     AFTER INSERT ON auth.users
     FOR EACH ROW
     EXECUTE FUNCTION private.handle_new_user();
+
+-- Phase 2: Creatives and Audiences tables with RLS
+CREATE TABLE public.creatives (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    format_type TEXT NOT NULL DEFAULT 'video' CHECK (format_type IN ('video', 'image', 'whatsapp', 'carousel')),
+    platform TEXT NOT NULL DEFAULT 'facebook' CHECK (platform IN ('facebook', 'instagram', 'google', 'youtube', 'whatsapp')),
+    ctr NUMERIC(5, 2) NOT NULL DEFAULT 3.50,
+    status TEXT NOT NULL DEFAULT 'Testing' CHECK (status IN ('Winner', 'Testing', 'Top Performer', 'Paused')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE public.audiences (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    reach_label TEXT NOT NULL DEFAULT '1L Reach',
+    synced_platforms TEXT[] NOT NULL DEFAULT ARRAY['facebook', 'google'],
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_creatives_user ON public.creatives (user_id, created_at DESC);
+CREATE INDEX idx_audiences_user ON public.audiences (user_id, created_at DESC);
+
+ALTER TABLE public.creatives ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.audiences ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "creatives_select_own" ON public.creatives FOR SELECT TO authenticated
+    USING ((select auth.uid()) = user_id);
+CREATE POLICY "creatives_insert_own" ON public.creatives FOR INSERT TO authenticated
+    WITH CHECK ((select auth.uid()) = user_id);
+CREATE POLICY "creatives_update_own" ON public.creatives FOR UPDATE TO authenticated
+    USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);
+CREATE POLICY "creatives_delete_own" ON public.creatives FOR DELETE TO authenticated
+    USING ((select auth.uid()) = user_id);
+
+CREATE POLICY "audiences_select_own" ON public.audiences FOR SELECT TO authenticated
+    USING ((select auth.uid()) = user_id);
+CREATE POLICY "audiences_insert_own" ON public.audiences FOR INSERT TO authenticated
+    WITH CHECK ((select auth.uid()) = user_id);
+CREATE POLICY "audiences_update_own" ON public.audiences FOR UPDATE TO authenticated
+    USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);
+CREATE POLICY "audiences_delete_own" ON public.audiences FOR DELETE TO authenticated
+    USING ((select auth.uid()) = user_id);
