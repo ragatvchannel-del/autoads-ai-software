@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoAds AI — Automated Multi-Platform Ad Management (INR)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Supabase JS Client (pinned) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        navy: '#0B0F19',
+                        surface: '#111827',
+                        borderSubtle: '#1f2937',
+                        accentBlue: '#3b82f6',
+                        accentPurple: '#8b5cf6',
+                        accentEmerald: '#10b981'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0B0F19;
+            color: #e5e7eb;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0B0F19; }
+        ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #374151; }
+
+        .glow-purple { box-shadow: 0 0 20px rgba(139, 92, 246, 0.35); }
+        .glow-purple:hover { box-shadow: 0 0 28px rgba(139, 92, 246, 0.55); }
+        .glow-emerald { box-shadow: 0 0 12px rgba(16, 185, 129, 0.35); }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #1f2937;
+            border-radius: 9999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #8b5cf6;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.6);
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+        .slider-emerald::-webkit-slider-thumb {
+            border-color: #10b981;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(0.9); }
+        }
+        .animate-pulse-dot { animation: pulse-dot 2s infinite; }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-enter { animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        .progress-bar-fill { transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+        .format-chip { transition: all 0.15s ease; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ==================== TOP NAVIGATION BAR ==================== -->
+    <header class="sticky top-0 z-40 bg-[#0B0F19]/90 backdrop-blur-md border-b border-borderSubtle">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <!-- Brand Logo & Status Pill -->
+            <div class="flex items-center gap-3 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg glow-purple">
+                        <i class="fa-solid fa-bolt text-white text-sm"></i>
+                    </div>
+                    <span class="text-lg font-extrabold tracking-tight text-white">AutoAds <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">AI</span></span>
+                </div>
+                <div class="hidden xl:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 glow-emerald">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-dot"></span>
+                    <span class="text-[11px] font-semibold text-emerald-300 tracking-wide">AI Automation Engine: ACTIVE</span>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="hidden lg:flex items-center gap-1 bg-surface/80 p-1 rounded-xl border border-borderSubtle" id="topNavTabs">
+                <button data-tab="dashboard" class="nav-tab active px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-blue-600/20 text-blue-300 border border-blue-500/30">Dashboard</button>
+                <button data-tab="campaigns" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all">Campaigns</button>
+                <button data-tab="creatives" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all">Creatives</button>
+                <button data-tab="audiences" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all">Audiences</button>
+                <button data-tab="analytics" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all">Analytics</button>
+                <button data-tab="settings" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all">Settings</button>
+                <button data-tab="integrations" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all">Integrations</button>
+            </nav>
+
+            <!-- Linked Accounts Dropdown, + Link Account, Currency Toggle -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="relative hidden sm:block">
+                    <button id="linkedDropdownBtn" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface border border-borderSubtle hover:border-gray-600 text-xs font-medium text-gray-200 transition-all">
+                        <span id="linkedSummaryText">3 FB, 2 IG, 1 Google, 1 YT, 1 WA</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-gray-400"></i>
+                    </button>
+                    <div id="linkedDropdownMenu" class="hidden absolute right-0 mt-2 w-72 bg-surface border border-borderSubtle rounded-2xl shadow-2xl p-3 z-50">
+                        <div class="flex items-center justify-between pb-2 mb-2 border-b border-borderSubtle">
+                            <span class="text-xs font-semibold text-white">Connected Ad Accounts</span>
+                            <span id="dropdownActiveCount" class="text-[11px] text-emerald-400 font-medium">8 Active</span>
+                        </div>
+                        <div id="dropdownAccountsList" class="max-h-56 overflow-y-auto space-y-1.5 pr-1"></div>
+                        <button onclick="openLinkModal()" class="w-full mt-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-blue-400 transition-all">
+                            <i class="fa-solid fa-plus mr-1"></i> Connect Another Account
+                        </button>
+                    </div>
+                </div>
+
+                <button onclick="openLinkModal()" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white text-xs font-semibold transition-all glow-purple shrink-0">
+                    <i class="fa-solid fa-plus text-[11px]"></i>
+                    <span>Link Account</span>
+                </button>
+
+                <div class="flex items-center bg-surface border border-borderSubtle rounded-xl p-0.5 text-xs font-semibold" title="Switch Currency">
+                    <button id="currINR" onclick="setCurrency('INR')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white transition-all">₹</button>
+                    <button id="currUSD" onclick="setCurrency('USD')" class="px-2.5 py-1 rounded-lg text-gray-400 hover:text-white transition-all">$</button>
+                </div>
+
+                <button id="authBtn" onclick="openAuthModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-borderSubtle hover:border-emerald-500/50 text-xs font-semibold text-gray-200 transition-all shrink-0">
+                    <span id="authStatusDot" class="w-2 h-2 rounded-full bg-gray-500"></span>
+                    <span id="authBtnText">Cloud Sync</span>
+                </button>
+            </div>
+        </div>
+        <!-- Mobile Tab Bar -->
+        <div class="lg:hidden flex items-center gap-1 overflow-x-auto px-4 pb-2 border-t border-borderSubtle/50 pt-2">
+            <button data-tab="dashboard" class="nav-tab active shrink-0 px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600/20 text-blue-300">Dashboard</button>
+            <button data-tab="campaigns" class="nav-tab shrink-0 px-3 py-1 rounded-lg text-xs text-gray-400">Campaigns</button>
+            <button data-tab="creatives" class="nav-tab shrink-0 px-3 py-1 rounded-lg text-xs text-gray-400">Creatives</button>
+            <button data-tab="audiences" class="nav-tab shrink-0 px-3 py-1 rounded-lg text-xs text-gray-400">Audiences</button>
+            <button data-tab="analytics" class="nav-tab shrink-0 px-3 py-1 rounded-lg text-xs text-gray-400">Analytics</button>
+            <button data-tab="settings" class="nav-tab shrink-0 px-3 py-1 rounded-lg text-xs text-gray-400">Settings</button>
+            <button data-tab="integrations" class="nav-tab shrink-0 px-3 py-1 rounded-lg text-xs text-gray-400">Integrations</button>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN APPLICATION BODY ==================== -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6">
+        <div class="flex flex-col lg:flex-row gap-6 items-start">
+
+            <!-- ==================== LEFT SIDEBAR: AUTO-OPTIMIZE CAMPAIGN PLANNER ==================== -->
+            <aside class="w-full lg:w-[340px] xl:w-[360px] shrink-0 bg-surface border border-borderSubtle rounded-2xl p-5 shadow-xl lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+                <div class="flex items-center justify-between mb-5">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">Auto-Optimize Campaign Planner</h2>
+                        <p class="text-[11px] text-gray-400 mt-0.5">Set budget, leads & ad formats</p>
+                    </div>
+                    <span class="p-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                        <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
+                    </span>
+                </div>
+
+                <!-- Total Monthly Budget -->
+                <div class="mb-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-medium text-gray-300">Total Monthly Budget</label>
+                        <span class="text-[11px] text-blue-400 font-semibold" id="budgetBadgeFormatted">₹1,50,000 / mo</span>
+                    </div>
+                    <div class="relative mb-3">
+                        <span id="budgetCurrencySymbol" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 font-semibold text-sm">₹</span>
+                        <input type="number" id="budgetInput" value="150000" min="10000" max="1000000" step="5000"
+                            class="w-full bg-navy border border-borderSubtle rounded-xl pl-8 pr-4 py-2.5 text-lg font-bold text-white focus:outline-none focus:border-purple-500 transition-colors">
+                    </div>
+                    <input type="range" id="budgetSlider" min="10000" max="1000000" step="5000" value="150000">
+                </div>
+
+                <!-- Target Leads -->
+                <div class="mb-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-medium text-gray-300">Target Leads</label>
+                        <span class="text-[11px] text-emerald-400 font-semibold" id="targetCplHint">₹300 / lead target</span>
+                    </div>
+                    <div class="relative mb-3">
+                        <input type="number" id="leadsInput" value="500" min="50" max="5000" step="10"
+                            class="w-full bg-navy border border-borderSubtle rounded-xl px-4 py-2.5 text-lg font-bold text-white focus:outline-none focus:border-emerald-500 transition-colors">
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">leads</span>
+                    </div>
+                    <input type="range" id="leadsSlider" min="50" max="5000" step="10" value="500" class="slider-emerald">
+                </div>
+
+                <!-- Auto-Optimize AI Engine Toggle -->
+                <div class="p-3.5 rounded-xl bg-gradient-to-r from-purple-900/30 to-blue-900/20 border border-purple-500/30 mb-5 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-bold text-white">Auto-Optimize AI Engine</div>
+                        <div class="text-[10px] text-purple-300 mt-0.5" id="aiEngineStatusText">Dynamic Budget Reallocation (ON)</div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="aiToggle" checked class="sr-only peer">
+                        <div class="w-10 h-5 bg-gray-700 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                    </label>
+                </div>
+
+                <!-- Goal Selector -->
+                <div class="mb-5">
+                    <label class="block text-xs font-medium text-gray-300 mb-2">Optimization Goal</label>
+                    <div class="grid grid-cols-3 gap-1.5 bg-navy p-1 rounded-xl border border-borderSubtle" id="goalSelector">
+                        <button data-goal="max_leads" class="goal-btn py-2 px-1 rounded-lg text-[10px] leading-tight font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/40 transition-all">Max Leads<br><span class="opacity-70 font-normal">(Cost Eff.)</span></button>
+                        <button data-goal="high_quality" class="goal-btn py-2 px-1 rounded-lg text-[10px] leading-tight font-medium text-gray-400 hover:text-white transition-all">High Quality<br><span class="opacity-70 font-normal">(Intent)</span></button>
+                        <button data-goal="balanced" class="goal-btn py-2 px-1 rounded-lg text-[10px] leading-tight font-medium text-gray-400 hover:text-white transition-all">Balanced<br><span class="opacity-70 font-normal">(Auto)</span></button>
+                    </div>
+                </div>
+
+                <!-- Ad Format & Campaign Type Selector -->
+                <div class="mb-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-semibold text-gray-200 flex items-center gap-1.5">
+                            <i class="fa-solid fa-sliders text-purple-400 text-[11px]"></i>
+                            Ad Format & Campaign Types
+                        </label>
+                        <span id="selectedFormatsBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">
+                            0 Selected
+                        </span>
+                    </div>
+                    <div id="sidebarAdFormatsAccordion" class="space-y-2"></div>
+                </div>
+
+                <!-- Connected Accounts Checklist -->
+                <div class="mb-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-semibold text-gray-200">Connected Accounts (<span id="selectedAccountsCount">8/8</span>)</label>
+                        <button onclick="openLinkModal()" class="text-[11px] text-blue-400 hover:text-blue-300 font-medium">+ Add New Account</button>
+                    </div>
+                    <div id="sidebarAccountsChecklist" class="bg-navy border border-borderSubtle rounded-xl p-2 max-h-44 overflow-y-auto space-y-1"></div>
+                </div>
+
+                <!-- Deploy CTA Button -->
+                <button id="deployBtn" onclick="deployAutomatedCampaigns()" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white text-xs sm:text-sm font-bold tracking-wide transition-all glow-purple flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Generate & Deploy Automated Campaigns</span>
+                </button>
+            </aside>
+
+            <!-- ==================== RIGHT CONTENT AREA ==================== -->
+            <section class="flex-1 min-w-0 w-full space-y-6">
+
+                <!-- TAB 1: DASHBOARD -->
+                <div id="tab-dashboard" class="tab-content space-y-6">
+                    <!-- KPI Summary Strip -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                        <div class="bg-surface border border-borderSubtle rounded-2xl p-4 hover:border-gray-700 transition-all">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-medium text-gray-400">Estimated Cost Per Lead</span>
+                                <span class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xs"><i class="fa-solid fa-arrow-trend-down"></i></span>
+                            </div>
+                            <div id="kpiCpl" class="text-2xl font-extrabold text-white">₹300</div>
+                            <div class="mt-2 flex items-center gap-2">
+                                <span id="kpiCplDelta" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400">-14.2% AI reduction</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-surface border border-borderSubtle rounded-2xl p-4 hover:border-gray-700 transition-all">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-medium text-gray-400">Total Leads Generated</span>
+                                <span class="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center text-xs"><i class="fa-solid fa-users"></i></span>
+                            </div>
+                            <div id="kpiLeads" class="text-2xl font-extrabold text-white">562</div>
+                            <div class="mt-2 flex items-center gap-2">
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400">+12.4% vs target</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-surface border border-borderSubtle rounded-2xl p-4 hover:border-gray-700 transition-all">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-medium text-gray-400">Active Campaigns</span>
+                                <span class="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center text-xs"><i class="fa-solid fa-layer-group"></i></span>
+                            </div>
+                            <div id="kpiCampaigns" class="text-2xl font-extrabold text-white">5 / 5 Running</div>
+                            <div class="mt-2 flex items-center gap-2">
+                                <span id="kpiFormatsPill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-300">AI Optimized</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-surface border border-borderSubtle rounded-2xl p-4 hover:border-gray-700 transition-all">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-medium text-gray-400">Total Budget Spent</span>
+                                <span class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-xs"><i class="fa-solid fa-wallet"></i></span>
+                            </div>
+                            <div id="kpiSpent" class="text-2xl font-extrabold text-white">₹1,26,000</div>
+                            <div class="mt-2 flex items-center gap-2">
+                                <div class="flex-1 h-1.5 bg-navy rounded-full overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full" style="width: 84%"></div>
+                                </div>
+                                <span class="text-[10px] font-medium text-gray-400">84% of cap</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Performance Chart & Budget Allocation -->
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                        <div class="xl:col-span-2 bg-surface border border-borderSubtle rounded-2xl p-5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                <div>
+                                    <h3 class="text-sm font-bold text-white">Multi-Platform Performance Chart</h3>
+                                    <p class="text-[11px] text-gray-400">Live leads comparison across Meta, Google & YouTube Ads (Last 30 Days)</p>
+                                </div>
+                                <div class="flex items-center gap-3 text-[11px] font-medium">
+                                    <span class="flex items-center gap-1.5 text-gray-300"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>Meta Ads</span>
+                                    <span class="flex items-center gap-1.5 text-gray-300"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>Google Ads</span>
+                                    <span class="flex items-center gap-1.5 text-gray-300"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>YouTube Ads</span>
+                                </div>
+                            </div>
+                            <div class="relative h-[260px] w-full">
+                                <canvas id="performanceChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-sm font-bold text-white mb-1">Budget Allocation by Platform</h3>
+                                <p class="text-[11px] text-gray-400 mb-5">Dynamically balanced for <span id="allocationGoalLabel" class="text-purple-400 font-semibold">Max Leads</span></p>
+                                <div id="allocationBars" class="space-y-4"></div>
+                            </div>
+                            <div class="mt-5 pt-3 border-t border-borderSubtle flex items-center justify-between text-[11px] text-gray-400">
+                                <span>AI Reallocation Interval</span>
+                                <span class="text-emerald-400 font-semibold">Every 15 mins</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Campaigns Table -->
+                    <div class="bg-surface border border-borderSubtle rounded-2xl p-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Automated Campaigns • Live Performance</h3>
+                                <p class="text-[11px] text-gray-400">Manage, pause, or inspect AI-optimized campaigns and their active ad formats</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <div class="relative">
+                                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs"></i>
+                                    <input type="text" id="campaignSearch" placeholder="Search campaigns or formats..."
+                                        class="bg-navy border border-borderSubtle rounded-xl pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 w-48">
+                                </div>
+                                <div class="flex items-center gap-1 bg-navy p-1 rounded-xl border border-borderSubtle" id="platformFilters">
+                                    <button data-filter="all" class="filter-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-600/20 text-blue-300">All</button>
+                                    <button data-filter="facebook" class="filter-pill px-2.5 py-1 rounded-lg text-[11px] text-gray-400 hover:text-white">FB</button>
+                                    <button data-filter="instagram" class="filter-pill px-2.5 py-1 rounded-lg text-[11px] text-gray-400 hover:text-white">IG</button>
+                                    <button data-filter="google" class="filter-pill px-2.5 py-1 rounded-lg text-[11px] text-gray-400 hover:text-white">Google</button>
+                                    <button data-filter="youtube" class="filter-pill px-2.5 py-1 rounded-lg text-[11px] text-gray-400 hover:text-white">YT</button>
+                                    <button data-filter="whatsapp" class="filter-pill px-2.5 py-1 rounded-lg text-[11px] text-gray-400 hover:text-white">WA</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-borderSubtle text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+                                        <th class="py-3 px-3">Campaign Name</th>
+                                        <th class="py-3 px-3">Platforms</th>
+                                        <th class="py-3 px-3">Ad Formats</th>
+                                        <th class="py-3 px-3">Account</th>
+                                        <th class="py-3 px-3">Daily Budget</th>
+                                        <th class="py-3 px-3">Target</th>
+                                        <th class="py-3 px-3">Leads</th>
+                                        <th class="py-3 px-3">Avg. CPL</th>
+                                        <th class="py-3 px-3">AI Status</th>
+                                        <th class="py-3 px-3">ROI</th>
+                                        <th class="py-3 px-3 text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="campaignsTableBody" class="divide-y divide-borderSubtle/60 text-xs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: CAMPAIGNS -->
+                <div id="tab-campaigns" class="tab-content hidden space-y-6">
+                    <div class="bg-surface border border-borderSubtle rounded-2xl p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h2 class="text-lg font-bold text-white">Ad Format & Campaign Type Studio</h2>
+                                <p class="text-xs text-gray-400">Select the exact campaign formats for Meta, Google, YouTube & WhatsApp. Selections sync instantly with the planner.</p>
+                            </div>
+                            <span id="tabSelectedFormatsBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30 self-start sm:self-auto">
+                                0 Formats Active
+                            </span>
+                        </div>
+                        <div id="campaignsTabAdFormatsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    </div>
+
+                    <div class="bg-surface border border-borderSubtle rounded-2xl p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-bold text-white">All Automated Campaigns</h2>
+                            <button onclick="deployAutomatedCampaigns()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-semibold text-white">
+                                <i class="fa-solid fa-plus mr-1"></i> Launch AI Campaign
+                            </button>
+                        </div>
+                        <p class="text-sm text-gray-400 mb-6">Your active multi-platform campaigns are continuously monitored by AutoAds AI for optimal Cost Per Lead.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="campaignsCardGrid"></div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: CREATIVES -->
+                <div id="tab-creatives" class="tab-content hidden space-y-6">
+                    <div class="bg-surface border border-borderSubtle rounded-2xl p-6">
+                        <h2 class="text-lg font-bold text-white mb-2">AI Ad Creatives Studio</h2>
+                        <p class="text-xs text-gray-400 mb-5">Auto-generated variations tested across Facebook Reels, Instagram Stories, and YouTube In-Stream.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div class="bg-navy border border-borderSubtle rounded-xl p-4">
+                                <div class="h-32 rounded-lg bg-gradient-to-br from-blue-600/30 to-purple-600/30 flex items-center justify-center mb-3">
+                                    <i class="fa-solid fa-play-circle text-3xl text-blue-400"></i>
+                                </div>
+                                <div class="text-xs font-bold text-white">Product Demo Reel v3</div>
+                                <div class="text-[11px] text-emerald-400 mt-1">CTR: 4.8% • Winner</div>
+                            </div>
+                            <div class="bg-navy border border-borderSubtle rounded-xl p-4">
+                                <div class="h-32 rounded-lg bg-gradient-to-br from-pink-600/30 to-orange-500/30 flex items-center justify-center mb-3">
+                                    <i class="fa-solid fa-image text-3xl text-pink-400"></i>
+                                </div>
+                                <div class="text-xs font-bold text-white">Carousel Offer Banner</div>
+                                <div class="text-[11px] text-blue-400 mt-1">CTR: 3.2% • Testing</div>
+                            </div>
+                            <div class="bg-navy border border-borderSubtle rounded-xl p-4">
+                                <div class="h-32 rounded-lg bg-gradient-to-br from-emerald-600/30 to-teal-500/30 flex items-center justify-center mb-3">
+                                    <i class="fa-brands fa-whatsapp text-3xl text-emerald-400"></i>
+                                </div>
+                                <div class="text-xs font-bold text-white">WhatsApp Direct Hook</div>
+                                <div class="text-[11px] text-emerald-400 mt-1">CTR: 5.4% • Top Performer</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: AUDIENCES -->
+                <div id="tab-audiences" class="tab-content hidden">
+                    <div class="bg-surface border border-borderSubtle rounded-2xl p-6">
+                        <h2 class="text-lg font-bold text-white mb-2">Smart AI Audiences</h2>
+                        <p class="text-xs text-gray-400 mb-4">Lookalike and high-intent segments synced across all linked Facebook & Google accounts.</p>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between p-4 bg-navy rounded-xl border border-borderSubtle">
+                                <div>
+                                    <div class="text-sm font-bold text-white">High-Intent Buyers (1% Lookalike)</div>
+                                    <div class="text-xs text-gray-400">Synced with FB Ad Acct #1, #2 & Google Ads</div>
+                                </div>
+                                <span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-semibold">12L Reach</span>
+                            </div>
+                            <div class="flex items-center justify-between p-4 bg-navy rounded-xl border border-borderSubtle">
+                                <div>
+                                    <div class="text-sm font-bold text-white">WhatsApp Engaged Leads (Last 30d)</div>
+                                    <div class="text-xs text-gray-400">Retargeting audience for Instagram & YouTube</div>
+                                </div>
+                                <span class="px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 text-xs font-semibold">48K Reach</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 5: ANALYTICS -->
+                <div id="tab-analytics" class="tab-content hidden">
+                    <div class="bg-surface border border-borderSubtle rounded-2xl p-6">
+                        <h2 class="text-lg font-bold text-white mb-2">Cross-Platform Attribution & Analytics</h2>
+                        <p class="text-xs text-gray-400 mb-4">Unified ROAS tracking across every linked ad account.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="p-4 bg-navy rounded-xl border border-borderSubtle">
+                                <div class="text-xs text-gray-400">Blended ROAS</div>
+                                <div class="text-2xl font-extrabold text-emerald-400 mt-1" id="analyticsRoas">4.12x</div>
+                            </div>
+                            <div class="p-4 bg-navy rounded-xl border border-borderSubtle">
+                                <div class="text-xs text-gray-400">Avg. Conversion Rate</div>
+                                <div class="text-2xl font-extrabold text-blue-400 mt-1" id="analyticsConvRate">11.8%</div>
+                            </div>
+                            <div class="p-4 bg-navy rounded-xl border border-borderSubtle">
+                                <div class="text-xs text-gray-400">AI Savings This Month</div>
+                                <div class="text-2xl font-extrabold text-purple-400 mt-1" id="analyticsSavings">₹24,750</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 6: SETTINGS -->
+                <div id="tab-settings" class="tab-content hidden">
+                    <div class="bg-surface border border-borderSubtle rounded-2xl p-6 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-lg font-bold text-white">Automation Rules & Settings</h2>
+                            <button type="button" onclick="resetDemoData()" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-red-500/20 border border-borderSubtle hover:border-red-500/40 text-xs font-semibold text-gray-300 hover:text-red-300 transition-all">
+                                <i class="fa-solid fa-rotate-left mr-1"></i> Reset Demo Data
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-navy rounded-xl border border-borderSubtle">
+                            <div>
+                                <div class="text-sm font-semibold text-white">Auto-Pause High CPL Ads</div>
+                                <div class="text-xs text-gray-400">Pause any ad set if CPL exceeds target by 25%</div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="settingAutoPause" checked onchange="toggleSetting('autoPauseHighCpl', this.checked)" class="sr-only peer">
+                                <div class="w-10 h-5 bg-gray-700 rounded-full peer peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                            </label>
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-navy rounded-xl border border-borderSubtle">
+                            <div>
+                                <div class="text-sm font-semibold text-white">Instant WhatsApp Lead Alerts</div>
+                                <div class="text-xs text-gray-400">Send daily performance summary to WhatsApp Biz #1</div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="settingWaAlerts" checked onchange="toggleSetting('whatsappAlerts', this.checked)" class="sr-only peer">
+                                <div class="w-10 h-5 bg-gray-700 rounded-full peer peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 7: INTEGRATIONS -->
+                <div id="tab-integrations" class="tab-content hidden">
+                    <div class="bg-surface border border-borderSubtle rounded-2xl p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h2 class="text-lg font-bold text-white">Platform Integrations</h2>
+                                <p class="text-xs text-gray-400">Link multiple Facebook, Instagram, WhatsApp, Google, and YouTube accounts.</p>
+                            </div>
+                            <button onclick="openLinkModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white">
+                                <i class="fa-solid fa-plus mr-1"></i> Link Account
+                            </button>
+                        </div>
+                        <div id="integrationsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- ==================== LINK ACCOUNT MODAL ==================== -->
+    <div id="linkAccountModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-surface border border-borderSubtle rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-white">Link New Ad Account</h3>
+                <button onclick="closeLinkModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="linkAccountForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Select Platform</label>
+                    <select id="modalPlatform" class="w-full bg-navy border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                        <option value="facebook">Facebook Ads</option>
+                        <option value="instagram">Instagram Ads</option>
+                        <option value="whatsapp">WhatsApp Business</option>
+                        <option value="google">Google Ads</option>
+                        <option value="youtube">YouTube Ads</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Account Name / Handle</label>
+                    <input type="text" id="modalAccountName" required placeholder="e.g. FB Ad Acct #4 or @my_store"
+                        class="w-full bg-navy border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Ad Account ID (Optional)</label>
+                    <input type="text" id="modalAccountId" placeholder="e.g. act_984712039"
+                        class="w-full bg-navy border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeLinkModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-gray-300">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-xs font-bold text-white glow-purple">Link Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== SUPABASE AUTH / CLOUD SYNC MODAL ==================== -->
+    <div id="authModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-surface border border-borderSubtle rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-white">Supabase Cloud Sync</h3>
+                    <p class="text-[11px] text-gray-400">Save your campaigns, linked accounts, and AI settings to PostgreSQL.</p>
+                </div>
+                <button onclick="closeAuthModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="authSignedInView" class="hidden space-y-4">
+                <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-bold text-emerald-300">Connected &amp; Synced</div>
+                        <div id="authUserEmail" class="text-[11px] text-gray-300 mt-0.5"></div>
+                    </div>
+                    <i class="fa-solid fa-cloud-check text-emerald-400 text-lg"></i>
+                </div>
+                <div class="flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeAuthModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-gray-300">Close</button>
+                    <button type="button" onclick="signOutSupabase()" class="px-4 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/30 border border-red-500/30 text-xs font-semibold text-red-300">Sign Out</button>
+                </div>
+            </div>
+            <form id="authForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Email Address</label>
+                    <input type="email" id="authEmail" required placeholder="you@company.com"
+                        class="w-full bg-navy border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Password (min 6 chars)</label>
+                    <input type="password" id="authPassword" required minlength="6" placeholder="••••••••"
+                        class="w-full bg-navy border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-2">
+                    <button type="button" onclick="signUpSupabase()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-blue-300">Create Account</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-xs font-bold text-white glow-purple">Sign In</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST CONTAINER ==================== -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
+    <script>
+        const adFormatCatalog = [
+            {
+                key: 'meta',
+                title: 'Meta Ads (FB & IG)',
+                icon: 'fa-brands fa-meta',
+                iconColor: 'text-blue-400',
+                badgeClass: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
+                chipActiveClass: 'bg-blue-600/25 border-blue-500/60 text-blue-200',
+                formats: [
+                    { id: 'meta_wa', name: 'WhatsApp Ads', short: 'WhatsApp', cplFactor: -0.05 },
+                    { id: 'meta_form', name: 'Instant Form Ads', short: 'Instant Form', cplFactor: -0.06 },
+                    { id: 'meta_web', name: 'Website Conversion Ads', short: 'Website Conv.', cplFactor: 0.03 },
+                    { id: 'meta_call', name: 'Call Ads', short: 'Call Ads', cplFactor: 0.02 },
+                    { id: 'meta_reels', name: 'Reels Ads', short: 'Reels Ads', cplFactor: -0.03 },
+                    { id: 'meta_carousel', name: 'Carousel Ads', short: 'Carousel', cplFactor: 0.01 }
+                ]
+            },
+            {
+                key: 'google',
+                title: 'Google Ads',
+                icon: 'fa-brands fa-google',
+                iconColor: 'text-purple-400',
+                badgeClass: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+                chipActiveClass: 'bg-purple-600/25 border-purple-500/60 text-purple-200',
+                formats: [
+                    { id: 'g_search', name: 'Search Ads', short: 'Search Ads', cplFactor: 0.04 },
+                    { id: 'g_pmax', name: 'Performance Max', short: 'PMax', cplFactor: -0.04 },
+                    { id: 'g_display', name: 'Display Ads', short: 'Display Ads', cplFactor: -0.03 },
+                    { id: 'g_shop', name: 'Shopping Ads', short: 'Shopping', cplFactor: 0.05 },
+                    { id: 'g_call', name: 'Call-Only Ads', short: 'Call-Only', cplFactor: 0.03 }
+                ]
+            },
+            {
+                key: 'youtube',
+                title: 'YouTube Ads',
+                icon: 'fa-brands fa-youtube',
+                iconColor: 'text-red-400',
+                badgeClass: 'bg-red-500/15 text-red-300 border-red-500/30',
+                chipActiveClass: 'bg-red-600/25 border-red-500/60 text-red-200',
+                formats: [
+                    { id: 'yt_skip', name: 'Skippable In-Stream', short: 'Skippable', cplFactor: -0.02 },
+                    { id: 'yt_bumper', name: 'Bumper Ads', short: 'Bumper Ads', cplFactor: -0.03 },
+                    { id: 'yt_shorts', name: 'YouTube Shorts Ads', short: 'YT Shorts', cplFactor: -0.04 },
+                    { id: 'yt_discovery', name: 'Discovery Ads', short: 'Discovery', cplFactor: -0.01 }
+                ]
+            },
+            {
+                key: 'whatsapp',
+                title: 'WhatsApp Business',
+                icon: 'fa-brands fa-whatsapp',
+                iconColor: 'text-emerald-400',
+                badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+                chipActiveClass: 'bg-emerald-600/25 border-emerald-500/60 text-emerald-200',
+                formats: [
+                    { id: 'wa_ctwa', name: 'Click-to-WhatsApp', short: 'CTWA', cplFactor: -0.06 },
+                    { id: 'wa_broadcast', name: 'Broadcast Campaigns', short: 'Broadcast', cplFactor: -0.05 },
+                    { id: 'wa_drip', name: 'Automated Drip Flows', short: 'Drip Flows', cplFactor: -0.04 }
+                ]
+            }
+        ];
+
+        const SUPABASE_URL = 'https://vfpcggruaetbqcvxrewg.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_3_9E063imH6l6lVUwGLGjw_ismOGYx0';
+        const sbClient = (typeof window !== 'undefined' && window.supabase)
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+            : null;
+        let currentUser = null;
+        let settingsSyncTimer = null;
+
+        const STORAGE_KEY = 'autoads_ai_state_v1';
+
+        function createDefaultState() {
+            return {
+                currency: 'INR',
+                exchangeRate: 84,
+                budgetINR: 150000,
+                targetLeads: 500,
+                aiEngineOn: true,
+                goal: 'max_leads',
+                platformFilter: 'all',
+                searchQuery: '',
+                expandedGroups: { meta: true, google: false, youtube: false, whatsapp: false },
+                selectedFormatIds: ['meta_wa', 'meta_form', 'meta_reels', 'g_search', 'g_pmax', 'yt_skip', 'yt_shorts', 'wa_ctwa'],
+                settings: {
+                    autoPauseHighCpl: true,
+                    whatsappAlerts: true
+                },
+                accounts: [
+                    { id: 'fb1', platform: 'facebook', name: 'FB Ad Acct #1', handle: 'act_1049201', selected: true },
+                    { id: 'fb2', platform: 'facebook', name: 'FB Ad Acct #2', handle: 'act_2083910', selected: true },
+                    { id: 'fb3', platform: 'facebook', name: 'FB Ad Acct #3', handle: 'act_3910294', selected: true },
+                    { id: 'ig1', platform: 'instagram', name: '@brand_main', handle: 'IG Business', selected: true },
+                    { id: 'ig2', platform: 'instagram', name: '@brand_store', handle: 'IG Shop', selected: true },
+                    { id: 'gg1', platform: 'google', name: 'Google Ads Main', handle: 'AW-8829103', selected: true },
+                    { id: 'yt1', platform: 'youtube', name: 'YouTube Ads Hub', handle: 'YT-5541029', selected: true },
+                    { id: 'wa1', platform: 'whatsapp', name: 'WhatsApp Biz #1', handle: '+91 98400 XXXXX', selected: true }
+                ],
+                campaigns: [
+                    { id: 1, name: 'Meta AI Retargeting - Q4 Leads', platform: 'facebook', account: 'FB Ad Acct #1', dailyBudgetINR: 1600, targetLeads: 150, leads: 168, status: 'Active', roi: '4.2x', formats: ['meta_wa', 'meta_form'] },
+                    { id: 2, name: 'Google Search Intent - High B2B', platform: 'google', account: 'Google Ads Main', dailyBudgetINR: 1200, targetLeads: 110, leads: 118, status: 'Active', roi: '3.8x', formats: ['g_search', 'g_pmax'] },
+                    { id: 3, name: 'YouTube Video - Product Demo', platform: 'youtube', account: 'YouTube Ads Hub', dailyBudgetINR: 900, targetLeads: 90, leads: 96, status: 'Active', roi: '3.5x', formats: ['yt_skip', 'yt_shorts'] },
+                    { id: 4, name: 'WhatsApp Direct Lead Gen', platform: 'whatsapp', account: 'WhatsApp Biz #1', dailyBudgetINR: 500, targetLeads: 60, leads: 74, status: 'Active', roi: '4.6x', formats: ['wa_ctwa'] },
+                    { id: 5, name: 'Instagram Reels - Dynamic AI', platform: 'instagram', account: '@brand_main', dailyBudgetINR: 800, targetLeads: 90, leads: 106, status: 'Active', roi: '3.9x', formats: ['meta_reels'] }
+                ]
+            };
+        }
+
+        function loadState() {
+            const defaults = createDefaultState();
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return defaults;
+                const parsed = JSON.parse(raw);
+                return {
+                    ...defaults,
+                    ...parsed,
+                    expandedGroups: { ...defaults.expandedGroups, ...(parsed.expandedGroups || {}) },
+                    settings: { ...defaults.settings, ...(parsed.settings || {}) },
+                    accounts: Array.isArray(parsed.accounts) && parsed.accounts.length ? parsed.accounts : defaults.accounts,
+                    campaigns: Array.isArray(parsed.campaigns) && parsed.campaigns.length ? parsed.campaigns : defaults.campaigns,
+                    selectedFormatIds: Array.isArray(parsed.selectedFormatIds) ? parsed.selectedFormatIds : defaults.selectedFormatIds
+                };
+            } catch (e) {
+                return defaults;
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                // Ignore storage quota / private mode errors
+            }
+            scheduleSettingsSync();
+        }
+
+        function scheduleSettingsSync() {
+            if (!sbClient || !currentUser) return;
+            clearTimeout(settingsSyncTimer);
+            settingsSyncTimer = setTimeout(async () => {
+                await sbClient.from('workspace_settings').upsert({
+                    user_id: currentUser.id,
+                    currency: state.currency,
+                    budget_inr: state.budgetINR,
+                    target_leads: state.targetLeads,
+                    ai_engine_on: state.aiEngineOn,
+                    goal: state.goal,
+                    selected_format_ids: state.selectedFormatIds,
+                    auto_pause_high_cpl: !!state.settings.autoPauseHighCpl,
+                    whatsapp_alerts: !!state.settings.whatsappAlerts,
+                    updated_at: new Date().toISOString()
+                });
+            }, 400);
+        }
+
+        let state = loadState();
+
+        const platformMeta = {
+            facebook: { label: 'Facebook Ads', short: 'FB', icon: 'fa-brands fa-facebook', color: 'text-blue-400', bar: 'bg-blue-500', groupKey: 'meta' },
+            instagram: { label: 'Instagram Ads', short: 'IG', icon: 'fa-brands fa-instagram', color: 'text-pink-400', bar: 'bg-pink-500', groupKey: 'meta' },
+            google: { label: 'Google Ads', short: 'Google', icon: 'fa-brands fa-google', color: 'text-purple-400', bar: 'bg-purple-500', groupKey: 'google' },
+            youtube: { label: 'YouTube Ads', short: 'YT', icon: 'fa-brands fa-youtube', color: 'text-red-400', bar: 'bg-emerald-500', groupKey: 'youtube' },
+            whatsapp: { label: 'WhatsApp', short: 'WA', icon: 'fa-brands fa-whatsapp', color: 'text-emerald-400', bar: 'bg-cyan-400', groupKey: 'whatsapp' }
+        };
+
+        function getFormatInfo(formatId) {
+            for (const group of adFormatCatalog) {
+                const found = group.formats.find(f => f.id === formatId);
+                if (found) return { ...found, badgeClass: group.badgeClass, groupKey: group.key };
+            }
+            return null;
+        }
+
+        function formatMoney(inrAmount) {
+            if (state.currency === 'INR') {
+                return '₹' + Math.round(inrAmount).toLocaleString('en-IN');
+            }
+            return '$' + Math.round(inrAmount / state.exchangeRate).toLocaleString('en-US');
+        }
+
+        function formatMoneyDecimal(inrAmount) {
+            if (state.currency === 'INR') {
+                return '₹' + Math.round(inrAmount).toLocaleString('en-IN');
+            }
+            const usd = inrAmount / state.exchangeRate;
+            return '$' + usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function getFormatCplMultiplier() {
+            if (state.selectedFormatIds.length === 0) return 1.0;
+            let totalFactor = 0;
+            state.selectedFormatIds.forEach(id => {
+                const info = getFormatInfo(id);
+                if (info) totalFactor += info.cplFactor;
+            });
+            return Math.max(0.82, Math.min(1.20, 1 + (totalFactor / state.selectedFormatIds.length)));
+        }
+
+        function showToast(title, message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const color = type === 'success' ? 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200' : 'border-blue-500/40 bg-blue-950/90 text-blue-200';
+            const icon = type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info text-blue-400';
+            const el = document.createElement('div');
+            el.className = `toast-enter flex items-start gap-3 px-4 py-3 rounded-xl border shadow-2xl backdrop-blur-md min-w-[260px] ${color}`;
+            el.innerHTML = `<i class="fa-solid ${icon} mt-0.5"></i><div><div class="text-xs font-bold text-white">${title}</div><div class="text-[11px] opacity-90">${message}</div></div>`;
+            container.appendChild(el);
+            setTimeout(() => { el.remove(); }, 3500);
+        }
+
+        function toggleAdFormat(formatId) {
+            const idx = state.selectedFormatIds.indexOf(formatId);
+            if (idx > -1) state.selectedFormatIds.splice(idx, 1);
+            else state.selectedFormatIds.push(formatId);
+            saveState();
+            renderAdFormats();
+            renderKPIsAndHints();
+        }
+
+        function toggleFormatGroup(groupKey) {
+            state.expandedGroups[groupKey] = !state.expandedGroups[groupKey];
+            saveState();
+            renderAdFormats();
+        }
+
+        function selectAllInGroup(groupKey, selectAll) {
+            const group = adFormatCatalog.find(g => g.key === groupKey);
+            if (!group) return;
+            group.formats.forEach(f => {
+                const idx = state.selectedFormatIds.indexOf(f.id);
+                if (selectAll && idx === -1) state.selectedFormatIds.push(f.id);
+                if (!selectAll && idx > -1) state.selectedFormatIds.splice(idx, 1);
+            });
+            saveState();
+            renderAdFormats();
+            renderKPIsAndHints();
+        }
+
+        function renderAdFormats() {
+            const totalSelected = state.selectedFormatIds.length;
+            document.getElementById('selectedFormatsBadge').textContent = `${totalSelected} Selected`;
+            document.getElementById('tabSelectedFormatsBadge').textContent = `${totalSelected} Formats Active`;
+
+            const sidebarContainer = document.getElementById('sidebarAdFormatsAccordion');
+            sidebarContainer.innerHTML = '';
+
+            adFormatCatalog.forEach(group => {
+                const isExpanded = state.expandedGroups[group.key];
+                const groupSelectedCount = group.formats.filter(f => state.selectedFormatIds.includes(f.id)).length;
+
+                const wrapper = document.createElement('div');
+                wrapper.className = 'bg-navy border border-borderSubtle rounded-xl overflow-hidden';
+
+                const header = document.createElement('button');
+                header.type = 'button';
+                header.className = 'w-full px-3 py-2 flex items-center justify-between hover:bg-white/[0.03] transition-colors';
+                header.onclick = () => toggleFormatGroup(group.key);
+                header.innerHTML = `
+                    <span class="flex items-center gap-2 text-xs font-semibold text-gray-200">
+                        <i class="${group.icon} ${group.iconColor}"></i>
+                        <span>${group.title}</span>
+                    </span>
+                    <span class="flex items-center gap-2">
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${groupSelectedCount > 0 ? group.badgeClass + ' border' : 'text-gray-500 bg-surface'}">${groupSelectedCount}/${group.formats.length}</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}"></i>
+                    </span>
+                `;
+                wrapper.appendChild(header);
+
+                if (isExpanded) {
+                    const body = document.createElement('div');
+                    body.className = 'px-2.5 pb-2.5 pt-1 border-t border-borderSubtle/60 space-y-1.5';
+                    body.innerHTML = `
+                        <div class="flex items-center justify-end gap-2 pb-1 text-[10px]">
+                            <button type="button" onclick="selectAllInGroup('${group.key}', true)" class="text-blue-400 hover:text-blue-300 font-medium">All</button>
+                            <span class="text-gray-600">•</span>
+                            <button type="button" onclick="selectAllInGroup('${group.key}', false)" class="text-gray-400 hover:text-gray-300 font-medium">Clear</button>
+                        </div>
+                    `;
+                    group.formats.forEach(fmt => {
+                        const checked = state.selectedFormatIds.includes(fmt.id);
+                        const label = document.createElement('label');
+                        label.className = `format-chip flex items-center gap-2 px-2 py-1.5 rounded-lg border cursor-pointer text-[11px] ${checked ? group.chipActiveClass : 'border-transparent bg-surface/60 text-gray-300 hover:bg-white/5'}`;
+                        label.innerHTML = `
+                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleAdFormat('${fmt.id}')" class="rounded border-gray-600 bg-navy text-blue-600 focus:ring-0 shrink-0">
+                            <span class="truncate">${fmt.name}</span>
+                        `;
+                        body.appendChild(label);
+                    });
+                    wrapper.appendChild(body);
+                }
+                sidebarContainer.appendChild(wrapper);
+            });
+
+            const tabGrid = document.getElementById('campaignsTabAdFormatsGrid');
+            tabGrid.innerHTML = '';
+            adFormatCatalog.forEach(group => {
+                const groupSelectedCount = group.formats.filter(f => state.selectedFormatIds.includes(f.id)).length;
+                const card = document.createElement('div');
+                card.className = 'bg-navy border border-borderSubtle rounded-xl p-4';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <i class="${group.icon} ${group.iconColor} text-base"></i>
+                            <h3 class="text-sm font-bold text-white">${group.title}</h3>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${groupSelectedCount > 0 ? group.badgeClass : 'text-gray-500 border-borderSubtle'}">${groupSelectedCount} selected</span>
+                            <button type="button" onclick="selectAllInGroup('${group.key}', true)" class="text-[10px] text-blue-400 hover:text-blue-300 font-semibold">All</button>
+                            <button type="button" onclick="selectAllInGroup('${group.key}', false)" class="text-[10px] text-gray-400 hover:text-gray-200">Clear</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        ${group.formats.map(fmt => {
+                            const checked = state.selectedFormatIds.includes(fmt.id);
+                            return `
+                                <button type="button" onclick="toggleAdFormat('${fmt.id}')" class="format-chip px-2.5 py-1.5 rounded-lg border text-[11px] font-medium flex items-center gap-1.5 ${checked ? group.chipActiveClass : 'bg-surface border-borderSubtle text-gray-400 hover:text-white'}">
+                                    <i class="fa-solid ${checked ? 'fa-circle-check' : 'fa-circle-plus'} text-[10px]"></i>
+                                    <span>${fmt.name}</span>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                tabGrid.appendChild(card);
+            });
+        }
+
+        function setCurrency(curr) {
+            state.currency = curr;
+            document.getElementById('currINR').className = curr === 'INR' ? 'px-2.5 py-1 rounded-lg bg-blue-600 text-white transition-all' : 'px-2.5 py-1 rounded-lg text-gray-400 hover:text-white transition-all';
+            document.getElementById('currUSD').className = curr === 'USD' ? 'px-2.5 py-1 rounded-lg bg-blue-600 text-white transition-all' : 'px-2.5 py-1 rounded-lg text-gray-400 hover:text-white transition-all';
+            document.getElementById('budgetCurrencySymbol').textContent = curr === 'INR' ? '₹' : '$';
+            saveState();
+            syncInputsFromState();
+            renderAll();
+        }
+
+        function syncInputsFromState() {
+            const displayBudget = state.currency === 'INR' ? Math.round(state.budgetINR) : Math.round(state.budgetINR / state.exchangeRate);
+            const budgetSlider = document.getElementById('budgetSlider');
+            const budgetInput = document.getElementById('budgetInput');
+            if (state.currency === 'INR') {
+                budgetSlider.min = 10000; budgetSlider.max = 1000000; budgetSlider.step = 5000;
+                budgetInput.min = 10000; budgetInput.max = 1000000; budgetInput.step = 5000;
+            } else {
+                budgetSlider.min = 120; budgetSlider.max = 12000; budgetSlider.step = 50;
+                budgetInput.min = 120; budgetInput.max = 12000; budgetInput.step = 50;
+            }
+            budgetInput.value = displayBudget;
+            budgetSlider.value = Math.min(Math.max(displayBudget, budgetSlider.min), budgetSlider.max);
+        }
+
+        function renderAccounts() {
+            const checklist = document.getElementById('sidebarAccountsChecklist');
+            const dropdownList = document.getElementById('dropdownAccountsList');
+            const integrationsGrid = document.getElementById('integrationsGrid');
+
+            const counts = { facebook: 0, instagram: 0, google: 0, youtube: 0, whatsapp: 0 };
+            let selectedCount = 0;
+
+            checklist.innerHTML = '';
+            dropdownList.innerHTML = '';
+            integrationsGrid.innerHTML = '';
+
+            state.accounts.forEach(acc => {
+                counts[acc.platform]++;
+                if (acc.selected) selectedCount++;
+                const meta = platformMeta[acc.platform];
+
+                const item = document.createElement('label');
+                item.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-white/5 cursor-pointer transition-all';
+                item.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <input type="checkbox" ${acc.selected ? 'checked' : ''} onchange="toggleAccount('${acc.id}')" class="rounded border-gray-600 bg-navy text-blue-600 focus:ring-0">
+                        <i class="${meta.icon} ${meta.color} text-xs"></i>
+                        <span class="text-xs text-gray-200 truncate">${acc.name}</span>
+                    </div>
+                    <span class="flex items-center gap-1 text-[10px] text-emerald-400 shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Active</span>
+                `;
+                checklist.appendChild(item);
+
+                const ddItem = document.createElement('div');
+                ddItem.className = 'flex items-center justify-between px-2 py-1.5 rounded-lg bg-navy/60';
+                ddItem.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i class="${meta.icon} ${meta.color} text-xs"></i>
+                        <div class="truncate">
+                            <div class="text-xs text-white font-medium truncate">${acc.name}</div>
+                            <div class="text-[10px] text-gray-500">${acc.handle}</div>
+                        </div>
+                    </div>
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                `;
+                dropdownList.appendChild(ddItem);
+
+                const intCard = document.createElement('div');
+                intCard.className = 'p-4 bg-navy border border-borderSubtle rounded-xl flex items-center justify-between';
+                intCard.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-surface flex items-center justify-center border border-borderSubtle">
+                            <i class="${meta.icon} ${meta.color} text-lg"></i>
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold text-white">${acc.name}</div>
+                            <div class="text-[11px] text-gray-400">${meta.label} • ${acc.handle}</div>
+                        </div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-semibold">Connected</span>
+                `;
+                integrationsGrid.appendChild(intCard);
+            });
+
+            document.getElementById('selectedAccountsCount').textContent = `${selectedCount}/${state.accounts.length}`;
+            document.getElementById('dropdownActiveCount').textContent = `${state.accounts.length} Active`;
+            document.getElementById('linkedSummaryText').textContent = `${counts.facebook} FB, ${counts.instagram} IG, ${counts.google} Google, ${counts.youtube} YT, ${counts.whatsapp} WA`;
+        }
+
+        async function toggleAccount(id) {
+            const acc = state.accounts.find(a => String(a.id) === String(id));
+            if (!acc) return;
+            acc.selected = !acc.selected;
+            saveState();
+            renderAccounts();
+            renderAllocation();
+            if (sbClient && currentUser && acc.dbId) {
+                await sbClient.from('linked_ad_accounts')
+                    .update({ is_selected: acc.selected })
+                    .eq('id', acc.dbId)
+                    .eq('user_id', currentUser.id);
+            }
+        }
+
+        function getAllocationWeights() {
+            if (!state.aiEngineOn) {
+                return { facebook: 20, google: 20, youtube: 20, instagram: 20, whatsapp: 20 };
+            }
+            return {
+                max_leads: { facebook: 32, google: 24, youtube: 18, instagram: 16, whatsapp: 10 },
+                high_quality: { facebook: 22, google: 38, youtube: 20, instagram: 12, whatsapp: 8 },
+                balanced: { facebook: 28, google: 28, youtube: 20, instagram: 14, whatsapp: 10 }
+            }[state.goal];
+        }
+
+        function renderKPIsAndHints() {
+            const baseCplINR = state.targetLeads > 0 ? state.budgetINR / state.targetLeads : 0;
+            const multiplier = state.aiEngineOn ? getFormatCplMultiplier() : 1.0;
+            const estCplINR = baseCplINR * multiplier;
+            const deltaPct = Math.round((1 - multiplier) * 1000) / 10;
+
+            document.getElementById('budgetBadgeFormatted').textContent = `${formatMoney(state.budgetINR)} / mo`;
+            document.getElementById('targetCplHint').textContent = `${formatMoneyDecimal(estCplINR)} / lead target`;
+            document.getElementById('kpiCpl').textContent = formatMoneyDecimal(estCplINR);
+
+            const deltaEl = document.getElementById('kpiCplDelta');
+            if (!state.aiEngineOn) {
+                deltaEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-500/10 text-gray-300';
+                deltaEl.textContent = 'Manual mode (0% AI opt.)';
+            } else if (deltaPct >= 0) {
+                deltaEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400';
+                deltaEl.textContent = `-${Math.max(1.2, (14.2 + deltaPct)).toFixed(1)}% AI reduction`;
+            } else {
+                deltaEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300';
+                deltaEl.textContent = `+${Math.abs(deltaPct).toFixed(1)}% high-intent mix`;
+            }
+
+            const activeCampaigns = state.campaigns.filter(c => c.status === 'Active');
+            const totalLeadsGen = activeCampaigns.reduce((sum, c) => sum + c.leads, 0);
+            document.getElementById('kpiLeads').textContent = totalLeadsGen.toLocaleString('en-IN');
+            document.getElementById('kpiCampaigns').textContent = `${activeCampaigns.length} / ${state.campaigns.length} Running`;
+            document.getElementById('kpiFormatsPill').textContent = `${state.selectedFormatIds.length} Ad Formats Active`;
+
+            const activeRatio = state.campaigns.length > 0 ? activeCampaigns.length / state.campaigns.length : 0;
+            const monthlySpentINR = state.budgetINR * 0.84 * activeRatio;
+            document.getElementById('kpiSpent').textContent = formatMoney(monthlySpentINR);
+
+            const savingsRate = state.aiEngineOn ? 0.165 : 0;
+            document.getElementById('analyticsSavings').textContent = formatMoney(state.budgetINR * savingsRate);
+
+            const roasBase = state.goal === 'high_quality' ? 4.45 : state.goal === 'balanced' ? 4.25 : 4.12;
+            const roasValue = state.aiEngineOn ? roasBase : (roasBase - 0.55);
+            const convBase = state.goal === 'high_quality' ? 12.9 : state.goal === 'balanced' ? 12.1 : 11.8;
+            const convValue = state.aiEngineOn ? convBase : (convBase - 1.6);
+            document.getElementById('analyticsRoas').textContent = `${roasValue.toFixed(2)}x`;
+            document.getElementById('analyticsConvRate').textContent = `${convValue.toFixed(1)}%`;
+        }
+
+        function renderAllocation() {
+            const weights = getAllocationWeights();
+            const goalLabels = { max_leads: 'Max Leads (Cost Efficient)', high_quality: 'High Quality (Intent)', balanced: 'Balanced' };
+            document.getElementById('allocationGoalLabel').textContent = state.aiEngineOn ? goalLabels[state.goal] : 'Manual Equal Split';
+
+            const container = document.getElementById('allocationBars');
+            container.innerHTML = '';
+
+            Object.keys(weights).forEach(plat => {
+                const pct = weights[plat];
+                const amtINR = (state.budgetINR * pct) / 100;
+                const meta = platformMeta[plat];
+                const row = document.createElement('div');
+                row.innerHTML = `
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="flex items-center gap-2 text-gray-200 font-medium">
+                            <i class="${meta.icon} ${meta.color}"></i> ${meta.label}
+                        </span>
+                        <span class="text-white font-semibold">${pct}% <span class="text-gray-400 font-normal ml-1">${formatMoney(amtINR)}</span></span>
+                    </div>
+                    <div class="w-full h-2 bg-navy rounded-full overflow-hidden">
+                        <div class="progress-bar-fill h-full ${meta.bar} rounded-full" style="width: ${pct}%"></div>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function renderFormatBadges(formatIds) {
+            if (!formatIds || formatIds.length === 0) return `<span class="text-[10px] text-gray-500">Auto</span>`;
+            return `<div class="flex flex-wrap gap-1 max-w-[200px]">${formatIds.map(id => {
+                const info = getFormatInfo(id);
+                if (!info) return '';
+                return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold border whitespace-nowrap ${info.badgeClass}">${info.short}</span>`;
+            }).join('')}</div>`;
+        }
+
+        function renderCampaigns() {
+            const tbody = document.getElementById('campaignsTableBody');
+            const grid = document.getElementById('campaignsCardGrid');
+            tbody.innerHTML = '';
+            grid.innerHTML = '';
+
+            const filtered = state.campaigns.filter(c => {
+                const matchPlat = state.platformFilter === 'all' || c.platform === state.platformFilter;
+                const q = state.searchQuery.toLowerCase();
+                const formatNames = (c.formats || []).map(fid => {
+                    const info = getFormatInfo(fid);
+                    return info ? `${info.name} ${info.short}`.toLowerCase() : '';
+                }).join(' ');
+                const matchSearch = c.name.toLowerCase().includes(q) || c.account.toLowerCase().includes(q) || formatNames.includes(q);
+                return matchPlat && matchSearch;
+            });
+
+            filtered.forEach(c => {
+                const meta = platformMeta[c.platform];
+                const avgCplINR = c.leads > 0 ? (c.dailyBudgetINR * 30) / c.leads : 0;
+                const isActive = c.status === 'Active';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-white/[0.02] transition-colors';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-3 font-semibold text-white whitespace-nowrap">${c.name}</td>
+                    <td class="py-3.5 px-3"><i class="${meta.icon} ${meta.color} text-base"></i></td>
+                    <td class="py-3.5 px-3">${renderFormatBadges(c.formats)}</td>
+                    <td class="py-3.5 px-3 text-gray-300 whitespace-nowrap">${c.account}</td>
+                    <td class="py-3.5 px-3 text-white font-medium whitespace-nowrap">${formatMoney(c.dailyBudgetINR)}/day</td>
+                    <td class="py-3.5 px-3 text-gray-300">${c.targetLeads}</td>
+                    <td class="py-3.5 px-3 text-white font-semibold">${c.leads}</td>
+                    <td class="py-3.5 px-3 text-emerald-400 font-medium whitespace-nowrap">${formatMoneyDecimal(avgCplINR)}</td>
+                    <td class="py-3.5 px-3">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${isActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-yellow-500/10 text-yellow-400'}">
+                            <span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-400' : 'bg-yellow-400'}"></span>
+                            ${isActive ? 'Active (Optimized)' : 'Paused'}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-3 font-bold text-white">${c.roi}</td>
+                    <td class="py-3.5 px-3 text-right">
+                        <button onclick="toggleCampaignStatus('${c.id}')" class="px-3 py-1 rounded-lg text-[11px] font-semibold border transition-all ${isActive ? 'border-gray-600 text-gray-300 hover:border-yellow-500 hover:text-yellow-400' : 'border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10'}">
+                            ${isActive ? 'Pause' : 'Resume'}
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+
+                const card = document.createElement('div');
+                card.className = 'p-4 bg-navy border border-borderSubtle rounded-xl';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="flex items-center gap-2 text-xs font-semibold text-white"><i class="${meta.icon} ${meta.color}"></i>${meta.short}</span>
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${isActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-yellow-500/10 text-yellow-400'}">${c.status}</span>
+                    </div>
+                    <div class="text-sm font-bold text-white mb-1">${c.name}</div>
+                    <div class="text-[11px] text-gray-400 mb-2">${c.account}</div>
+                    <div class="mb-3">${renderFormatBadges(c.formats)}</div>
+                    <div class="flex items-center justify-between text-xs pt-2 border-t border-borderSubtle">
+                        <span class="text-gray-400">Leads: <strong class="text-white">${c.leads}</strong></span>
+                        <span class="text-emerald-400 font-bold">ROI ${c.roi}</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        async function toggleCampaignStatus(id) {
+            const c = state.campaigns.find(x => String(x.id) === String(id));
+            if (!c) return;
+            const prevStatus = c.status;
+            c.status = c.status === 'Active' ? 'Paused' : 'Active';
+            saveState();
+            updateChartData();
+            renderKPIsAndHints();
+            renderCampaigns();
+            showToast(`Campaign ${c.status}`, `"${c.name}" has been ${c.status.toLowerCase()}.`, 'info');
+            if (sbClient && currentUser && c.dbId) {
+                await sbClient.from('campaigns')
+                    .update({ status: c.status, updated_at: new Date().toISOString() })
+                    .eq('id', c.dbId)
+                    .eq('user_id', currentUser.id);
+                await sbClient.from('automation_logs').insert({
+                    user_id: currentUser.id,
+                    campaign_id: c.dbId,
+                    action: 'STATUS_TOGGLE',
+                    old_value: { status: prevStatus },
+                    new_value: { status: c.status },
+                    reason: 'Manual status toggle from dashboard'
+                });
+            }
+        }
+
+        let perfChart;
+        function updateChartData() {
+            if (!perfChart) return;
+            const scale = (state.targetLeads / 500) * (state.aiEngineOn ? 1 : 0.88);
+            const activePlatforms = new Set(state.campaigns.filter(c => c.status === 'Active').map(c => c.platform));
+            const metaFactor = (activePlatforms.has('facebook') || activePlatforms.has('instagram')) ? 1 : 0.15;
+            const googleFactor = activePlatforms.has('google') ? 1 : 0.15;
+            const ytFactor = activePlatforms.has('youtube') ? 1 : 0.15;
+
+            perfChart.data.datasets[0].data = [40, 62, 58, 84, 102, 95, 118, 136, 145, 168].map(v => Math.round(v * scale * metaFactor));
+            perfChart.data.datasets[1].data = [28, 45, 52, 66, 74, 82, 92, 104, 112, 118].map(v => Math.round(v * scale * googleFactor));
+            perfChart.data.datasets[2].data = [18, 30, 38, 46, 55, 62, 70, 81, 89, 96].map(v => Math.round(v * scale * ytFactor));
+            perfChart.update();
+        }
+
+        function getMatchingFormatsForPlatform(platform) {
+            const groupKey = platformMeta[platform].groupKey;
+            return state.selectedFormatIds.filter(fid => {
+                const info = getFormatInfo(fid);
+                return info && info.groupKey === groupKey;
+            });
+        }
+
+        async function deployAutomatedCampaigns() {
+            const activeAccounts = state.accounts.filter(a => a.selected);
+            if (activeAccounts.length === 0) {
+                showToast('No Accounts Selected', 'Please select at least one connected account in the sidebar.', 'info');
+                return;
+            }
+            if (state.selectedFormatIds.length === 0) {
+                showToast('No Ad Formats Selected', 'Please pick at least one ad format in the Ad Format selector.', 'info');
+                return;
+            }
+
+            const selectedAccountNames = new Set(activeAccounts.map(a => a.name));
+
+            // Ensure every selected account has a campaign
+            activeAccounts.forEach(acc => {
+                const exists = state.campaigns.some(c => c.account === acc.name);
+                if (!exists) {
+                    const nextId = state.campaigns.reduce((m, c) => Math.max(m, Number(c.id) || 0), 0) + 1;
+                    state.campaigns.push({
+                        id: nextId,
+                        linkedAccountDbId: acc.dbId || null,
+                        name: `${platformMeta[acc.platform].short} AI Automation - ${acc.name}`,
+                        platform: acc.platform,
+                        account: acc.name,
+                        dailyBudgetINR: 500,
+                        targetLeads: 50,
+                        leads: 52,
+                        status: 'Active',
+                        roi: '3.9x',
+                        formats: getMatchingFormatsForPlatform(acc.platform)
+                    });
+                }
+            });
+
+            const weights = getAllocationWeights();
+            const dailyTotal = state.budgetINR / 30;
+            const activeCampaigns = state.campaigns.filter(c => selectedAccountNames.has(c.account));
+            const totalWeight = activeCampaigns.reduce((sum, c) => sum + (weights[c.platform] || 20), 0);
+
+            state.campaigns.forEach(c => {
+                if (!selectedAccountNames.has(c.account)) {
+                    c.status = 'Paused';
+                    return;
+                }
+                const w = weights[c.platform] || 20;
+                const share = totalWeight > 0 ? w / totalWeight : 1 / activeCampaigns.length;
+                c.dailyBudgetINR = Math.max(250, Math.round(dailyTotal * share));
+                c.targetLeads = Math.max(15, Math.round(state.targetLeads * share));
+                const perfBoost = state.aiEngineOn ? (1.02 + Math.random() * 0.16) : (0.86 + Math.random() * 0.14);
+                c.leads = Math.round(c.targetLeads * perfBoost);
+                c.status = 'Active';
+                c.formats = getMatchingFormatsForPlatform(c.platform);
+            });
+
+            saveState();
+            updateChartData();
+            renderAll();
+            showToast(
+                'Automated Campaigns Deployed',
+                `${state.aiEngineOn ? 'AI' : 'Manual'} allocated ${formatMoney(state.budgetINR)} with ${state.selectedFormatIds.length} ad formats across ${activeAccounts.length} accounts.`,
+                'success'
+            );
+
+            if (sbClient && currentUser) {
+                for (const c of state.campaigns) {
+                    const payload = {
+                        user_id: currentUser.id,
+                        linked_account_id: c.linkedAccountDbId || null,
+                        name: c.name,
+                        platform: c.platform,
+                        account_name: c.account,
+                        daily_budget_inr: c.dailyBudgetINR,
+                        target_leads: c.targetLeads,
+                        leads_count: c.leads,
+                        status: c.status,
+                        roi: c.roi,
+                        formats: c.formats,
+                        updated_at: new Date().toISOString()
+                    };
+                    if (c.dbId) {
+                        await sbClient.from('campaigns').update(payload).eq('id', c.dbId).eq('user_id', currentUser.id);
+                    } else {
+                        const { data } = await sbClient.from('campaigns').insert(payload).select('id').single();
+                        if (data) c.dbId = data.id;
+                    }
+                }
+                await sbClient.from('automation_logs').insert({
+                    user_id: currentUser.id,
+                    action: 'DEPLOY_AUTOMATION',
+                    new_value: { budgetINR: state.budgetINR, targetLeads: state.targetLeads, goal: state.goal, aiEngineOn: state.aiEngineOn, activeAccounts: activeAccounts.length },
+                    reason: 'Dashboard deployment triggered'
+                });
+            }
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+            perfChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Day 1', 'Day 4', 'Day 7', 'Day 10', 'Day 13', 'Day 16', 'Day 19', 'Day 22', 'Day 25', 'Day 30'],
+                    datasets: [
+                        {
+                            label: 'Meta Ads',
+                            data: [40, 62, 58, 84, 102, 95, 118, 136, 145, 168],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.12)',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 2.5,
+                            pointRadius: 3
+                        },
+                        {
+                            label: 'Google Ads',
+                            data: [28, 45, 52, 66, 74, 82, 92, 104, 112, 118],
+                            borderColor: '#8b5cf6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.08)',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 2.5,
+                            pointRadius: 3
+                        },
+                        {
+                            label: 'YouTube Ads',
+                            data: [18, 30, 38, 46, 55, 62, 70, 81, 89, 96],
+                            borderColor: '#10b981',
+                            backgroundColor: 'transparent',
+                            tension: 0.4,
+                            borderWidth: 2,
+                            pointRadius: 2.5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0B0F19',
+                            borderColor: '#1f2937',
+                            borderWidth: 1,
+                            titleColor: '#fff',
+                            bodyColor: '#d1d5db',
+                            padding: 10
+                        }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(31, 41, 55, 0.5)' }, ticks: { color: '#9ca3af', font: { size: 11 } } },
+                        y: { grid: { color: 'rgba(31, 41, 55, 0.5)' }, ticks: { color: '#9ca3af', font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        function openLinkModal() { document.getElementById('linkAccountModal').classList.remove('hidden'); }
+        function closeLinkModal() { document.getElementById('linkAccountModal').classList.add('hidden'); }
+        function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
+        function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+
+        function updateAuthUI() {
+            const dot = document.getElementById('authStatusDot');
+            const btnText = document.getElementById('authBtnText');
+            const signedInView = document.getElementById('authSignedInView');
+            const authForm = document.getElementById('authForm');
+            const emailEl = document.getElementById('authUserEmail');
+
+            if (currentUser) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                btnText.textContent = 'Synced';
+                signedInView.classList.remove('hidden');
+                authForm.classList.add('hidden');
+                emailEl.textContent = currentUser.email || '';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-gray-500';
+                btnText.textContent = 'Cloud Sync';
+                signedInView.classList.add('hidden');
+                authForm.classList.remove('hidden');
+            }
+        }
+
+        async function loadFromSupabase(user) {
+            if (!sbClient || !user) return;
+            const [{ data: ws }, { data: accts }, { data: camps }] = await Promise.all([
+                sbClient.from('workspace_settings').select('*').eq('user_id', user.id).maybeSingle(),
+                sbClient.from('linked_ad_accounts').select('*').eq('user_id', user.id).order('created_at', { ascending: true }),
+                sbClient.from('campaigns').select('*').eq('user_id', user.id).order('created_at', { ascending: true })
+            ]);
+
+            if (ws) {
+                state.currency = ws.currency || state.currency;
+                state.budgetINR = Number(ws.budget_inr) || state.budgetINR;
+                state.targetLeads = Number(ws.target_leads) || state.targetLeads;
+                state.aiEngineOn = typeof ws.ai_engine_on === 'boolean' ? ws.ai_engine_on : state.aiEngineOn;
+                state.goal = ws.goal || state.goal;
+                if (Array.isArray(ws.selected_format_ids)) state.selectedFormatIds = ws.selected_format_ids;
+                state.settings.autoPauseHighCpl = !!ws.auto_pause_high_cpl;
+                state.settings.whatsappAlerts = !!ws.whatsapp_alerts;
+            }
+
+            if (accts && accts.length > 0) {
+                state.accounts = accts.map(a => ({
+                    id: a.id,
+                    dbId: a.id,
+                    platform: a.platform,
+                    name: a.account_name,
+                    handle: a.external_account_id,
+                    selected: a.is_selected
+                }));
+            } else {
+                const seedAccts = state.accounts.map(a => ({
+                    user_id: user.id,
+                    platform: a.platform,
+                    account_name: a.name,
+                    external_account_id: a.handle,
+                    is_selected: a.selected
+                }));
+                const { data: insertedAccts } = await sbClient.from('linked_ad_accounts').insert(seedAccts).select('*');
+                if (insertedAccts) {
+                    state.accounts = insertedAccts.map(a => ({
+                        id: a.id,
+                        dbId: a.id,
+                        platform: a.platform,
+                        name: a.account_name,
+                        handle: a.external_account_id,
+                        selected: a.is_selected
+                    }));
+                }
+            }
+
+            if (camps && camps.length > 0) {
+                state.campaigns = camps.map(c => ({
+                    id: c.id,
+                    dbId: c.id,
+                    linkedAccountDbId: c.linked_account_id,
+                    name: c.name,
+                    platform: c.platform,
+                    account: c.account_name,
+                    dailyBudgetINR: Number(c.daily_budget_inr),
+                    targetLeads: c.target_leads,
+                    leads: c.leads_count,
+                    status: c.status,
+                    roi: c.roi,
+                    formats: Array.isArray(c.formats) ? c.formats : []
+                }));
+            } else {
+                const acctMap = new Map(state.accounts.map(a => [a.name, a.dbId]));
+                const seedCamps = state.campaigns.map(c => ({
+                    user_id: user.id,
+                    linked_account_id: acctMap.get(c.account) || null,
+                    name: c.name,
+                    platform: c.platform,
+                    account_name: c.account,
+                    daily_budget_inr: c.dailyBudgetINR,
+                    target_leads: c.targetLeads,
+                    leads_count: c.leads,
+                    status: c.status,
+                    roi: c.roi,
+                    formats: c.formats || []
+                }));
+                const { data: insertedCamps } = await sbClient.from('campaigns').insert(seedCamps).select('*');
+                if (insertedCamps) {
+                    state.campaigns = insertedCamps.map(c => ({
+                        id: c.id,
+                        dbId: c.id,
+                        linkedAccountDbId: c.linked_account_id,
+                        name: c.name,
+                        platform: c.platform,
+                        account: c.account_name,
+                        dailyBudgetINR: Number(c.daily_budget_inr),
+                        targetLeads: c.target_leads,
+                        leads: c.leads_count,
+                        status: c.status,
+                        roi: c.roi,
+                        formats: Array.isArray(c.formats) ? c.formats : []
+                    }));
+                }
+            }
+
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            syncUIFromState();
+            updateChartData();
+            renderAll();
+        }
+
+        async function signUpSupabase() {
+            if (!sbClient) return;
+            const email = document.getElementById('authEmail').value.trim();
+            const password = document.getElementById('authPassword').value;
+            if (!email || password.length < 6) {
+                showToast('Invalid Input', 'Enter a valid email and password (6+ chars).', 'info');
+                return;
+            }
+            const { data, error } = await sbClient.auth.signUp({ email, password });
+            if (error) {
+                showToast('Sign Up Failed', error.message, 'info');
+                return;
+            }
+            if (data.session) {
+                currentUser = data.user;
+                updateAuthUI();
+                await loadFromSupabase(currentUser);
+                closeAuthModal();
+                showToast('Account Created & Synced', 'Your workspace is now backed by Supabase.', 'success');
+            } else {
+                showToast('Check Your Email', 'Confirm your email address, then sign in.', 'info');
+            }
+        }
+
+        async function signOutSupabase() {
+            if (!sbClient) return;
+            await sbClient.auth.signOut();
+            currentUser = null;
+            updateAuthUI();
+            closeAuthModal();
+            showToast('Signed Out', 'Switched back to local browser mode.', 'info');
+        }
+
+        function toggleSetting(key, value) {
+            state.settings[key] = value;
+            saveState();
+            const label = key === 'autoPauseHighCpl' ? 'Auto-Pause High CPL Ads' : 'Instant WhatsApp Lead Alerts';
+            showToast('Setting Updated', `${label} ${value ? 'enabled' : 'disabled'}.`, 'info');
+        }
+
+        function resetDemoData() {
+            localStorage.removeItem(STORAGE_KEY);
+            state = createDefaultState();
+            syncUIFromState();
+            updateChartData();
+            renderAll();
+            showToast('Demo Data Reset', 'All campaigns, accounts, and settings restored to defaults.', 'info');
+        }
+
+        function renderSettings() {
+            const autoPauseEl = document.getElementById('settingAutoPause');
+            const waAlertsEl = document.getElementById('settingWaAlerts');
+            if (autoPauseEl) autoPauseEl.checked = !!state.settings.autoPauseHighCpl;
+            if (waAlertsEl) waAlertsEl.checked = !!state.settings.whatsappAlerts;
+        }
+
+        function syncUIFromState() {
+            document.getElementById('currINR').className = state.currency === 'INR' ? 'px-2.5 py-1 rounded-lg bg-blue-600 text-white transition-all' : 'px-2.5 py-1 rounded-lg text-gray-400 hover:text-white transition-all';
+            document.getElementById('currUSD').className = state.currency === 'USD' ? 'px-2.5 py-1 rounded-lg bg-blue-600 text-white transition-all' : 'px-2.5 py-1 rounded-lg text-gray-400 hover:text-white transition-all';
+            document.getElementById('budgetCurrencySymbol').textContent = state.currency === 'INR' ? '₹' : '$';
+            syncInputsFromState();
+
+            document.getElementById('leadsInput').value = state.targetLeads;
+            document.getElementById('leadsSlider').value = Math.min(Math.max(state.targetLeads, 50), 5000);
+
+            document.getElementById('aiToggle').checked = state.aiEngineOn;
+            document.getElementById('aiEngineStatusText').textContent = state.aiEngineOn ? 'Dynamic Budget Reallocation (ON)' : 'Manual Allocation (OFF)';
+
+            document.querySelectorAll('.goal-btn').forEach(b => {
+                b.className = b.dataset.goal === state.goal
+                    ? 'goal-btn py-2 px-1 rounded-lg text-[10px] leading-tight font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/40 transition-all'
+                    : 'goal-btn py-2 px-1 rounded-lg text-[10px] leading-tight font-medium text-gray-400 hover:text-white transition-all';
+            });
+        }
+
+        function renderAll() {
+            renderAdFormats();
+            renderAccounts();
+            renderKPIsAndHints();
+            renderAllocation();
+            renderCampaigns();
+            renderSettings();
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            initChart();
+            syncUIFromState();
+            updateChartData();
+            renderAll();
+            updateAuthUI();
+
+            if (sbClient) {
+                const { data: { session } } = await sbClient.auth.getSession();
+                if (session && session.user) {
+                    currentUser = session.user;
+                    updateAuthUI();
+                    await loadFromSupabase(currentUser);
+                }
+                document.getElementById('authForm').addEventListener('submit', async e => {
+                    e.preventDefault();
+                    const email = document.getElementById('authEmail').value.trim();
+                    const password = document.getElementById('authPassword').value;
+                    const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+                    if (error) {
+                        showToast('Sign In Failed', error.message, 'info');
+                        return;
+                    }
+                    currentUser = data.user;
+                    updateAuthUI();
+                    await loadFromSupabase(currentUser);
+                    closeAuthModal();
+                    showToast('Signed In', 'Workspace synced with Supabase PostgreSQL.', 'success');
+                });
+            }
+
+            const bInput = document.getElementById('budgetInput');
+            const bSlider = document.getElementById('budgetSlider');
+            const onBudgetChange = (val) => {
+                const minVal = Number(bSlider.min);
+                const maxVal = Number(bSlider.max);
+                const raw = Number(val) || minVal;
+                const clamped = Math.min(Math.max(raw, minVal), maxVal);
+                state.budgetINR = state.currency === 'INR' ? clamped : clamped * state.exchangeRate;
+                bInput.value = clamped;
+                bSlider.value = clamped;
+                saveState();
+                renderKPIsAndHints();
+                renderAllocation();
+            };
+            bInput.addEventListener('change', e => onBudgetChange(e.target.value));
+            bSlider.addEventListener('input', e => onBudgetChange(e.target.value));
+
+            const lInput = document.getElementById('leadsInput');
+            const lSlider = document.getElementById('leadsSlider');
+            const onLeadsChange = (val) => {
+                const num = Math.min(Math.max(Number(val) || 50, 50), 5000);
+                state.targetLeads = num;
+                lInput.value = num;
+                lSlider.value = num;
+                saveState();
+                updateChartData();
+                renderKPIsAndHints();
+            };
+            lInput.addEventListener('change', e => onLeadsChange(e.target.value));
+            lSlider.addEventListener('input', e => onLeadsChange(e.target.value));
+
+            document.getElementById('aiToggle').addEventListener('change', e => {
+                state.aiEngineOn = e.target.checked;
+                document.getElementById('aiEngineStatusText').textContent = state.aiEngineOn ? 'Dynamic Budget Reallocation (ON)' : 'Manual Allocation (OFF)';
+                saveState();
+                updateChartData();
+                renderKPIsAndHints();
+                renderAllocation();
+                showToast('AI Engine Updated', state.aiEngineOn ? 'Dynamic budget reallocation enabled.' : 'Switched to manual mode.', 'info');
+            });
+
+            document.querySelectorAll('.goal-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.goal-btn').forEach(b => {
+                        b.className = 'goal-btn py-2 px-1 rounded-lg text-[10px] leading-tight font-medium text-gray-400 hover:text-white transition-all';
+                    });
+                    btn.className = 'goal-btn py-2 px-1 rounded-lg text-[10px] leading-tight font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/40 transition-all';
+                    state.goal = btn.dataset.goal;
+                    saveState();
+                    renderKPIsAndHints();
+                    renderAllocation();
+                });
+            });
+
+            document.querySelectorAll('.filter-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.filter-pill').forEach(b => b.className = 'filter-pill px-2.5 py-1 rounded-lg text-[11px] text-gray-400 hover:text-white');
+                    btn.className = 'filter-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-600/20 text-blue-300';
+                    state.platformFilter = btn.dataset.filter;
+                    renderCampaigns();
+                });
+            });
+
+            document.getElementById('campaignSearch').addEventListener('input', e => {
+                state.searchQuery = e.target.value;
+                renderCampaigns();
+            });
+
+            const ddBtn = document.getElementById('linkedDropdownBtn');
+            const ddMenu = document.getElementById('linkedDropdownMenu');
+            ddBtn.addEventListener('click', e => { e.stopPropagation(); ddMenu.classList.toggle('hidden'); });
+            document.addEventListener('click', () => ddMenu.classList.add('hidden'));
+            ddMenu.addEventListener('click', e => e.stopPropagation());
+
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const target = tab.dataset.tab;
+                    document.querySelectorAll('.nav-tab').forEach(t => {
+                        t.className = t.closest('nav')
+                            ? 'nav-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all'
+                            : 'nav-tab shrink-0 px-3 py-1 rounded-lg text-xs text-gray-400';
+                    });
+                    document.querySelectorAll(`.nav-tab[data-tab="${target}"]`).forEach(activeT => {
+                        activeT.className = activeT.closest('nav')
+                            ? 'nav-tab active px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-blue-600/20 text-blue-300 border border-blue-500/30'
+                            : 'nav-tab active shrink-0 px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600/20 text-blue-300';
+                    });
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+                    document.getElementById(`tab-${target}`).classList.remove('hidden');
+                });
+            });
+
+            document.getElementById('linkAccountForm').addEventListener('submit', async e => {
+                e.preventDefault();
+                const platform = document.getElementById('modalPlatform').value;
+                const name = document.getElementById('modalAccountName').value.trim();
+                const handle = document.getElementById('modalAccountId').value.trim() || `${platformMeta[platform].short}-${Math.floor(1000 + Math.random() * 9000)}`;
+                const newAcct = { id: 'acc_' + Date.now(), platform, name, handle, selected: true };
+                if (sbClient && currentUser) {
+                    const { data, error } = await sbClient.from('linked_ad_accounts').insert({
+                        user_id: currentUser.id,
+                        platform,
+                        account_name: name,
+                        external_account_id: handle,
+                        is_selected: true
+                    }).select('id').single();
+                    if (error) {
+                        showToast('Database Error', error.message, 'info');
+                        return;
+                    }
+                    if (data) {
+                        newAcct.id = data.id;
+                        newAcct.dbId = data.id;
+                    }
+                }
+                state.accounts.push(newAcct);
+                saveState();
+                document.getElementById('linkAccountForm').reset();
+                closeLinkModal();
+                renderAccounts();
+                showToast('Account Linked', `${name} (${platformMeta[platform].label}) is now active & synced.`, 'success');
+            });
+        });
+    </script>
+</body>
+</html>
